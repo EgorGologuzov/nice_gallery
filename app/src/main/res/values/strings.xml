@@ -65,6 +65,10 @@
     <string name="format_message_scanning_files_with_errors">Файлов с ошибками (%d)</string>
     <string name="format_message_scanning_scan_path">Сканируемый путь: %s</string>
     <string name="format_message_scanning_file_error_info">- %s, %s</string>
+    <string name="format_message_create_finished_with_error">Создание завершилось с ошибкой: %s</string>
+    <string name="format_message_replace_finished_with_error">Перемещение завершилось с ошибкой: %s</string>
+    <string name="format_message_copy_finished_with_error">Копирование завершилось с ошибкой: %s</string>
+    <string name="format_message_delete_finished_with_error">Удаление завершилось с ошибкой: %s</string>
     <string name="format_status_info_action_progress">Обработка: %s (%d/%d)</string>
     <string name="format_status_info_response_report">Найдено файлов: %d</string>
     <string name="format_background_operation_status">Фоновая операция (еще %d в очереди)</string>

@@ -13,6 +13,9 @@ import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
 import android.util.Log;
 import android.util.Size;
+import android.widget.Switch;
+
+import androidx.annotation.RequiresPermission;
 
 import com.nti.nice_gallery.R;
 import com.nti.nice_gallery.models.ModelFileFormat;
@@ -31,6 +34,7 @@ import com.nti.nice_gallery.models.ModelMediaFile;
 import com.nti.nice_gallery.models.ModelProgress;
 import com.nti.nice_gallery.models.ModelScanParams;
 import com.nti.nice_gallery.models.ModelStorage;
+import com.nti.nice_gallery.utils.ManagerOfBackground;
 import com.nti.nice_gallery.utils.ManagerOfThreads;
 import com.nti.nice_gallery.utils.ReadOnlyList;
 
@@ -53,6 +57,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -71,12 +76,14 @@ public class ManagerOfFiles implements IManagerOfFiles {
     private final ManagerOfThreads managerOfThreads;
     private final ManagerOfCache managerOfCache;
     private final ManagerOfDatabase managerOfDatabase;
+    private final ManagerOfBackground managerOfBackground;
 
     public ManagerOfFiles(Context context) {
         this.context = context;
         this.managerOfThreads = new ManagerOfThreads(context);
         this.managerOfCache = new ManagerOfCache(context);
         this.managerOfDatabase = new ManagerOfDatabase(context);
+        this.managerOfBackground = new ManagerOfBackground(context);
     }
 
     @Override
@@ -860,6 +867,425 @@ public class ManagerOfFiles implements IManagerOfFiles {
                 }
             }
         }
+    }
+
+//    @Override
+    public void executeAction2(ModelFilesActionRequest request) {
+        String createErrorMessagePattern = context.getString(R.string.format_message_create_finished_with_error);
+        String replaceErrorMessagePattern = context.getString(R.string.format_message_replace_finished_with_error);
+        String copyErrorMessagePattern = context.getString(R.string.format_message_copy_finished_with_error);
+        String deleteErrorMessagePattern = context.getString(R.string.format_message_delete_finished_with_error);
+
+        ManagerOfBackground.BackgroundTask task = new ManagerOfBackground.BackgroundTask() {
+            final int SKIPPED = 0, REPLACED = 1, RENAMED = 2, OK = 3, FAIL = 4, CANCELLED = 5;
+
+            final List<ModelFilesActionResponse.FileInfo> success = new ArrayList<>();
+            final List<ModelFilesActionResponse.FileInfo> skipped = new ArrayList<>();
+            final List<ModelFilesActionResponse.FileInfo> renamed = new ArrayList<>();
+            final List<ModelFilesActionResponse.FileInfo> replaced = new ArrayList<>();
+            final List<ModelFilesActionResponse.Fail> fails = new ArrayList<>();
+
+            Exception globalError;
+            File targetFolder;
+            int progressCurrent = 0;
+            int progressMax = 0;
+            ReadOnlyList<FileAction> fileActions;
+
+            @Override
+            public void start() {
+                if (request.targetPath != null && request.targetPath.length() > 1) {
+                    targetFolder = new File(request.targetPath);
+                }
+
+                switch (request.action) {
+                    case CreateFolder: createFolderAction(); break;
+                    case Replace: replaceAction(); break;
+                    case Copy: copyAction(); break;
+                    case Delete: deleteAction(); break;
+                    default: throw new RuntimeException("Undefined action");
+                }
+
+                ModelFilesActionResponse response = new ModelFilesActionResponse(
+                        globalError,
+                        new ReadOnlyList<>(success),
+                        new ReadOnlyList<>(skipped),
+                        new ReadOnlyList<>(renamed),
+                        new ReadOnlyList<>(replaced),
+                        new ReadOnlyList<>(fails)
+                );
+
+                // Save to file
+            }
+
+            void createFolderAction() {
+                createTargetFolderIfNotExists();
+                if (globalError == null) {
+                    success.add(new ModelFilesActionResponse.FileInfo(targetFolder.getName(), targetFolder.getAbsolutePath(), true));
+                }
+            }
+
+            void replaceAction() {
+
+            }
+
+            void copyAction() {
+                if (!targetFolder.exists() || !targetFolder.isDirectory()) {
+                    createTargetFolderIfNotExists();
+                }
+                if (globalError != null) {
+                    notifyFinished(String.format(createErrorMessagePattern, globalError.getMessage()));
+                    return;
+                }
+
+                ReadOnlyList<File> sourceFiles = collectSourceFiles(request.files);
+                ReadOnlyList<File> targetFiles = createTargetFiles(sourceFiles);
+                fileActions = createActions(sourceFiles, targetFiles);
+                progressCurrent = 0;
+                progressMax = sourceFiles.size();
+
+                for (FileAction action : fileActions) {
+                    if (action.state != null) {
+                        continue;
+                    }
+                    if (isCancelled()) {
+                        notifyCanceled("Copy canceled");
+                        break;
+                    }
+
+                    boolean isFolder = action.source.isDirectory();
+                    if (action.source.isDirectory()) {
+                        copyFolder(action);
+                    } else {
+                        copyFile(action);
+                    }
+                }
+            }
+
+            void deleteAction() {
+
+            }
+
+            int copyFolder(FileAction action) {
+                action.state = OK;
+                boolean destExists = action.dest.exists();
+                String sourceName = action.source.getName();
+
+                notifyProgress(sourceName);
+
+                if (destExists) {
+                    switch (request.duplicateNamePolicy) {
+                        case Skip:
+                            action.state = SKIPPED;
+
+                            for (FileAction a : fileActions) {
+                                if (a.sourcePath.startsWith(action.sourcePath) && a.state == null) {
+                                    a.state = SKIPPED;
+                                    progressCurrent++;
+                                }
+                            }
+
+                            progressCurrent++;
+                            return action.state;
+
+                        case Replace:
+                            int deleteResult = deleteFolder(action.dest);
+                            if (deleteResult == OK) {
+                                action.state = REPLACED;
+                                break;
+                            } else if (deleteResult == FAIL) {
+                                action.state = FAIL;
+                                action.message = "Failed to delete concurrent name folder: deleteFolder() return not OK";
+
+                                for (FileAction a : fileActions) {
+                                    if (a.sourcePath.startsWith(action.sourcePath) && a.state == null) {
+                                        a.state = FAIL;
+                                        a.message = "Failed to delete parent folder`s concurrent name folder";
+                                        progressCurrent++;
+                                    }
+                                }
+
+                                progressCurrent++;
+                                return action.state;
+                            } else {
+                                action.state = deleteResult;
+                                return action.state;
+                            }
+
+                        case Rename:
+                            action.dest = createUniqueFile(action.dest);
+                            action.destPath = action.dest.getAbsolutePath();
+                            action.state = RENAMED;
+                            break;
+                    }
+                }
+
+                if (!action.dest.mkdirs()) {
+                    action.state = FAIL;
+                    action.message = "dest.mkdirs() return false";
+                }
+
+                progressCurrent++;
+                return action.state;
+            }
+
+            int copyFile(FileAction action) {
+                action.state = OK;
+                boolean destExists = action.dest.exists();
+                String sourceName = action.source.getName();
+
+                notifyProgress(sourceName);
+
+                if (destExists) {
+                    switch (request.duplicateNamePolicy) {
+                        case Skip:
+                            action.state = SKIPPED;
+                            progressCurrent++;
+                            return action.state;
+
+                        case Replace:
+                            if (action.dest.delete()) {
+                                action.state = REPLACED;
+                                break;
+                            } else {
+                                action.state = FAIL;
+                                action.message = "Failed to delete concurred name file: dest.delete() return false";
+                                progressCurrent++;
+                                return FAIL;
+                            }
+
+                        case Rename:
+                            action.dest = createUniqueFile(action.dest);
+                            action.destPath = action.dest.getAbsolutePath();
+                            action.state = RENAMED;
+                            break;
+                    }
+                }
+
+                try (InputStream in = Files.newInputStream(action.source.toPath());
+                     OutputStream out = Files.newOutputStream(action.dest.toPath())
+                ) {
+                    byte[] buf = new byte[8192];
+                    int len;
+
+                    while ((len = in.read(buf)) > 0) {
+                        out.write(buf, 0, len);
+                        if (isCancelled()) {
+                            action.dest.delete();
+                            action.state = CANCELLED;
+                            return action.state;
+                        }
+                    }
+
+                    progressCurrent++;
+                    return action.state;
+                } catch (Exception e) {
+                    action.state = FAIL;
+                    progressCurrent++;
+                    return action.state;
+                }
+            }
+
+            int deleteFolder(File folder) {
+                ReadOnlyList<File> sourceFiles = collectSourceFiles(folder);
+                List<File> sortedDesc = sourceFiles.stream()
+                        .sorted(Comparator.comparingInt(f -> ((File) f).getAbsolutePath().length()).reversed())
+                        .collect(Collectors.toList());
+
+                int addOperationsCount = sortedDesc.size();
+                int progressCurrentWithAddOperations = progressCurrent + addOperationsCount;
+                progressMax += addOperationsCount;
+
+                for (File file : sortedDesc) {
+                    if (isCancelled()) {
+                        return CANCELLED;
+                    }
+
+                    notifyProgress(file.getName());
+
+                    if (!file.delete()) {
+                        progressCurrent = progressCurrentWithAddOperations;
+                        return FAIL;
+                    }
+
+                    progressCurrent++;
+                }
+
+                return OK;
+            }
+
+            void createTargetFolderIfNotExists() {
+                if (targetFolder == null) {
+                    globalError = new Exception("Path parameter is required for this action");
+                    return;
+                }
+
+                boolean targetDirExists = targetFolder.exists();
+                boolean targetDirIsDirectory = targetFolder.isDirectory();
+                if (targetDirExists && !targetDirIsDirectory) {
+                    globalError = new Exception("Path parameter is existing file, not folder");
+                    return;
+                }
+                if (!targetDirExists) {
+                    if (!targetFolder.mkdirs()) {
+                        globalError = new Exception("Failed to create folder with same name. Check name correctness for target file system.");
+                        return;
+                    }
+                }
+            }
+
+            File createUniqueFile(File dest) {
+                if (!dest.exists()) return dest;
+
+                File parent = dest.getParentFile();
+                String name = dest.getName();
+                String baseName = name;
+                String extension = "";
+
+                int dotIndex = name.lastIndexOf('.');
+                if (dotIndex > 0) {
+                    baseName = name.substring(0, dotIndex);
+                    extension = name.substring(dotIndex);
+                }
+
+                int count = 1;
+                while (dest.exists()) {
+                    dest = new File(parent, baseName + " (" + count + ")" + extension);
+                    count++;
+                }
+
+                return dest;
+            }
+
+            ReadOnlyList<File> collectSourceFiles(ReadOnlyList<ModelMediaFile> files) {
+                List<File> result = new ArrayList<>();
+
+                for (ModelMediaFile fileInfo : files) {
+                    File file = new File(fileInfo.path);
+                    collectSourceFilesRecursive(file, result);
+                }
+
+                return new ReadOnlyList<>(result);
+            }
+
+            ReadOnlyList<File> collectSourceFiles(File folder) {
+                List<File> result = new ArrayList<>();
+                collectSourceFilesRecursive(folder, result);
+                return new ReadOnlyList<>(result);
+            }
+
+            void collectSourceFilesRecursive(File source, List<File> result) {
+                result.add(source);
+
+                if (source.isDirectory()) {
+                    File[] children = source.listFiles();
+                    if (children != null) {
+                        for (File child : children) {
+                            collectSourceFilesRecursive(child, result);
+                        }
+                    }
+                }
+            }
+
+            ReadOnlyList<File> createTargetFiles(ReadOnlyList<File> sourceFiles) {
+                List<File> result = new ArrayList<>();
+
+                boolean hasFolders = false;
+                for (File source : sourceFiles) {
+                    if (source.isDirectory()) {
+                        hasFolders = true;
+                        break;
+                    }
+                }
+
+                if (hasFolders) {
+                    String shortestPath = sourceFiles.stream()
+                            .map(File::getAbsolutePath)
+                            .min(Comparator.comparingInt(String::length))
+                            .orElse(null);
+
+                    int lastSlash = shortestPath.lastIndexOf("/");
+                    String basePath = shortestPath.substring(0, lastSlash);
+
+                    for (File source : sourceFiles) {
+                        File target = new File(source.getAbsolutePath().replaceFirst(basePath, targetFolder.getAbsolutePath()));
+                        result.add(target);
+                    }
+
+                } else {
+                    for (File source : sourceFiles) {
+                        File target = new File(targetFolder.getAbsolutePath() + "/" + source.getName());
+                        result.add(target);
+                    }
+                }
+
+                return new ReadOnlyList<>(result);
+            }
+
+            ReadOnlyList<FileAction> createActions(ReadOnlyList<File> sourceFiles, ReadOnlyList<File> targetFiles) {
+                List<FileAction> result = new ArrayList<>();
+
+                for (int i = 0; i < sourceFiles.size(); i++) {
+                    File source = sourceFiles.get(i);
+                    File dest = targetFiles.get(i);
+                    FileAction action = new FileAction();
+                    action.source = source;
+                    action.dest = dest;
+                    action.sourcePath = source.getAbsolutePath();
+                    action.destPath = dest.getAbsolutePath();
+                    action.state = null;
+                    result.add(action);
+                }
+
+                return new ReadOnlyList<>(result);
+            }
+
+            void notifyProgress(String currentStep) {
+                notifyProgress(new ModelProgress(
+                        progressCurrent,
+                        progressMax,
+                        currentStep
+                ));
+            }
+
+            void sortFileActionByState() {
+                for (FileAction action : fileActions) {
+                    ModelFilesActionResponse.FileInfo fileInfo = new ModelFilesActionResponse.FileInfo(
+                            action.source.getName(),
+                            action.sourcePath,
+                            action.source.isDirectory()
+                    );
+
+                    switch (action.state) {
+                        case OK:
+                            success.add(fileInfo);
+                            break;
+                        case SKIPPED:
+                            skipped.add(fileInfo);
+                            break;
+                        case REPLACED:
+                            replaced.add(fileInfo);
+                            break;
+                        case RENAMED:
+                            renamed.add(fileInfo);
+                            break;
+                        case FAIL:
+                            fails.add(new ModelFilesActionResponse.Fail(fileInfo, new Exception(action.message)));
+                            break;
+                    }
+                }
+            }
+
+            class FileAction {
+                public File source;
+                public File dest;
+                public String sourcePath;
+                public String destPath;
+                public Integer state;
+                public String message;
+            }
+        };
+
+        managerOfBackground.startTask(task);
     }
 
     // возвращает список файлов и папок в заданной папке
