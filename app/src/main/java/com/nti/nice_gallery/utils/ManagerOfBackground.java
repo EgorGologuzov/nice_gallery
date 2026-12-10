@@ -35,6 +35,8 @@ public class ManagerOfBackground {
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
     private static final TaskQueue taskQueue = new TaskQueue();
 
+    private static String progressStringPattern;
+
     private final Context context;
     private final ManagerOfNotifications managerOfNotifications;
 
@@ -42,6 +44,9 @@ public class ManagerOfBackground {
         this.context = context;
         managerOfNotifications = new ManagerOfNotifications(context);
         managerOfNotifications.createChannel(CHANNEL_ID);
+        if (progressStringPattern == null) {
+            progressStringPattern = context.getString(R.string.format_status_info_action_progress);
+        }
     }
 
     public void startTask(BackgroundTask task) {
@@ -296,7 +301,7 @@ public class ManagerOfBackground {
                     CHANNEL_ID,
                     taskId,
                     title,
-                    progress.getMessage(),
+                    progressStringPattern != null ? String.format(progressStringPattern, progress.numberCompletedSteps, progress.numberTotalSteps, progress.currentStep) : "",
                     builder -> {
                         builder.setProgress(progress.numberTotalSteps, progress.numberCompletedSteps, false);
                         builder.addAction(R.drawable.baseline_clear_24, getString(R.string.notif_button_cancel), cancelPendingIntent);

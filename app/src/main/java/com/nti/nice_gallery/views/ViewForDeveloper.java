@@ -8,8 +8,11 @@ import android.widget.LinearLayout;
 import androidx.annotation.Nullable;
 
 import com.nti.nice_gallery.R;
+import com.nti.nice_gallery.data.ManagerOfDatabase;
+import com.nti.nice_gallery.models.ModelFilesActionResponse;
 import com.nti.nice_gallery.models.ModelProgress;
 import com.nti.nice_gallery.utils.ManagerOfBackground;
+import com.nti.nice_gallery.utils.ManagerOfDialogs;
 import com.nti.nice_gallery.utils.ManagerOfNotifications;
 
 public class ViewForDeveloper extends LinearLayout {
@@ -34,6 +37,8 @@ public class ViewForDeveloper extends LinearLayout {
 
         ManagerOfNotifications managerOfNotifications = new ManagerOfNotifications(getContext());
         ManagerOfBackground managerOfBackground = new ManagerOfBackground(getContext());
+        ManagerOfDialogs managerOfDialogs = new ManagerOfDialogs(getContext());
+        ManagerOfDatabase managerOfDatabase = new ManagerOfDatabase(getContext());
 
         Button buttonTest1 = findViewById(R.id.buttonTest1);
         Button buttonTest2 = findViewById(R.id.buttonTest2);
@@ -114,7 +119,12 @@ public class ViewForDeveloper extends LinearLayout {
         });
 
         buttonTest3.setOnClickListener(btn -> {
-            managerOfNotifications.showToast("Test 3. No action");
+            ModelFilesActionResponse lastResponse = managerOfDatabase.restoreFilesActionResponse();
+            if (lastResponse == null) {
+                managerOfNotifications.showToast("Last action response is null");
+            } else {
+                managerOfDialogs.showActionReport(lastResponse);
+            }
         });
     }
 }

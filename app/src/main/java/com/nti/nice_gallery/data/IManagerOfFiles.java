@@ -19,5 +19,5 @@ public interface IManagerOfFiles {
     void getFilesAsync(ModelGetFilesRequest request, Consumer<ModelGetFilesResponse> callback);
     void getPreviewAsync(ModelGetPreviewRequest request, Consumer<ModelGetPreviewResponse> callback);
     void getPathsAsync(ModelGetPathsRequest request, Consumer<ModelGetPathsResponse> callback);
-    void executeAction(ModelFilesActionRequest request, Consumer<ModelFilesActionResponse> callbackResult, Consumer<ModelProgress> callbackProgress);
+    void executeAction(ModelFilesActionRequest request);
 }

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.AttributeSet;
 
 import com.nti.nice_gallery.R;
+import com.nti.nice_gallery.data.IManagerOfFiles;
 import com.nti.nice_gallery.data.ManagerOfFiles;
 import com.nti.nice_gallery.models.ModelFilesActionRequest;
 import com.nti.nice_gallery.models.ModelFilesActionResponse;
@@ -22,16 +23,14 @@ public class ButtonCopyFiles extends ButtonBase {
 
     private String basePath = "/storage/emulated/0";
     private HashMap<String, ModelMediaFile> files;
-    private Consumer<ButtonCopyFiles> actionFinishedListener;
-    private Consumer<ButtonCopyFiles> actionProgressListener;
     private ModelFilesActionRequest request;
-    private ModelProgress progress;
 
     private ManagerOfDialogs managerOfDialogs;
     private ManagerOfNotifications managerOfNotifications;
-    private ManagerOfFiles managerOfFiles;
-    private ManagerOfThreads managerOfThreads;
+    private IManagerOfFiles managerOfFiles;
     private Convert convert;
+
+    private Consumer<ButtonCopyFiles> onOperationStartListener;
 
     public ButtonCopyFiles(Context context) {
         super(context);
@@ -52,7 +51,6 @@ public class ButtonCopyFiles extends ButtonBase {
         managerOfDialogs = new ManagerOfDialogs(getContext());
         managerOfNotifications = new ManagerOfNotifications(getContext());
         managerOfFiles = new ManagerOfFiles(getContext());
-        managerOfThreads = new ManagerOfThreads(getContext());
         convert = new Convert(getContext());
         setImageResource(R.drawable.baseline_content_copy_24);
         setOnClickListener(v -> onClick());
@@ -66,16 +64,8 @@ public class ButtonCopyFiles extends ButtonBase {
         this.files = files;
     }
 
-    public ModelProgress getProgress() {
-        return progress;
-    }
-
-    public void setActionFinishedListener(Consumer<ButtonCopyFiles> l) {
-        this.actionFinishedListener = l;
-    }
-
-    public void setActionProgressListener(Consumer<ButtonCopyFiles> l) {
-        this.actionProgressListener = l;
+    public void setOnOperationStartListener(Consumer<ButtonCopyFiles> l) {
+        onOperationStartListener = l;
     }
 
     private void onClick() {
@@ -87,24 +77,12 @@ public class ButtonCopyFiles extends ButtonBase {
         class RequestParams { String path; ModelFilesActionRequest.DuplicateNamePolicy namePolicy; }
         RequestParams params = new RequestParams();
 
-        Consumer<ModelFilesActionResponse> onActionExecuted = response -> {
-            managerOfThreads.runOnUiThread(() -> {
-                managerOfDialogs.showActionReport(response);
-                if (actionFinishedListener != null) {
-                    actionFinishedListener.accept(this);
-                }
-            });
-        };
-
-        Consumer<ModelProgress> onProgress = progress -> {
-            this.progress = progress;
-            if (actionProgressListener != null) {
-                actionProgressListener.accept(this);
-            }
-        };
-
         Runnable onActionConfirm = () -> {
-            managerOfFiles.executeAction(request, onActionExecuted, onProgress);
+            managerOfNotifications.showToast(R.string.message_operation_started_in_bg);
+            managerOfFiles.executeAction(request);
+            if (onOperationStartListener != null) {
+                onOperationStartListener.accept(this);
+            }
         };
 
         Runnable buildRequestAndShowConfirm = () -> {

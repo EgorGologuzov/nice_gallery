@@ -4,6 +4,7 @@ import android.content.Context;
 
 import androidx.annotation.Nullable;
 
+import com.nti.nice_gallery.models.ModelFilesActionResponse;
 import com.nti.nice_gallery.models.ModelMediaFile;
 import com.nti.nice_gallery.utils.JsonUtil;
 
@@ -33,6 +34,8 @@ public class ManagerOfDatabase {
     private static final ConcurrentHashMap<String, ConcurrentHashMap<String, FileData>> filesRepos = new ConcurrentHashMap<>();
 
     private static final Statistic statistic = new Statistic();
+
+    private static ModelFilesActionResponse lastFilesActionResponse;
 
     private final Context context;
 
@@ -148,6 +151,14 @@ public class ManagerOfDatabase {
 
         deleteTxt(ManagerOfDatabase.FOLDERS_ACTUALIZATION_INFO_TXT);
         statistic.setSavedActualizationInfoCount(0);
+    }
+
+    public void storeFilesActionResponse(ModelFilesActionResponse response) {
+        lastFilesActionResponse = response;
+    }
+
+    public ModelFilesActionResponse restoreFilesActionResponse() {
+        return lastFilesActionResponse;
     }
 
     private void storeFilesInfoCache() {

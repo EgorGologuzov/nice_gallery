@@ -23,10 +23,6 @@ public class ModelProgress {
         this.currentStep = JsonUtil.getString(json, "currentStep", null);
     }
 
-    public String getMessage() {
-        return currentStep + " (" + numberCompletedSteps + " / " + numberTotalSteps + ")";
-    }
-
     public String toJson() {
         JSONObject json = JsonUtil.newJsonObject();
         JsonUtil.addInt(json, "numberCompletedSteps", numberCompletedSteps);

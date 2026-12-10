@@ -6,13 +6,10 @@ import android.util.AttributeSet;
 import com.nti.nice_gallery.R;
 import com.nti.nice_gallery.data.ManagerOfFiles;
 import com.nti.nice_gallery.models.ModelFilesActionRequest;
-import com.nti.nice_gallery.models.ModelFilesActionResponse;
 import com.nti.nice_gallery.models.ModelMediaFile;
-import com.nti.nice_gallery.models.ModelProgress;
 import com.nti.nice_gallery.utils.Convert;
 import com.nti.nice_gallery.utils.ManagerOfDialogs;
 import com.nti.nice_gallery.utils.ManagerOfNotifications;
-import com.nti.nice_gallery.utils.ManagerOfThreads;
 import com.nti.nice_gallery.utils.ReadOnlyList;
 
 import java.util.HashMap;
@@ -22,16 +19,14 @@ public class ButtonReplaceFiles extends ButtonBase {
 
     private String basePath = "/storage/emulated/0";
     private HashMap<String, ModelMediaFile> files;
-    private Consumer<ButtonReplaceFiles> actionFinishedListener;
-    private Consumer<ButtonReplaceFiles> actionProgressListener;
     private ModelFilesActionRequest request;
-    private ModelProgress progress;
 
     private ManagerOfDialogs managerOfDialogs;
     private ManagerOfNotifications managerOfNotifications;
     private ManagerOfFiles managerOfFiles;
-    private ManagerOfThreads managerOfThreads;
     private Convert convert;
+
+    private Consumer<ButtonReplaceFiles> onOperationStartListener;
 
     public ButtonReplaceFiles(Context context) {
         super(context);
@@ -52,7 +47,6 @@ public class ButtonReplaceFiles extends ButtonBase {
         managerOfDialogs = new ManagerOfDialogs(getContext());
         managerOfNotifications = new ManagerOfNotifications(getContext());
         managerOfFiles = new ManagerOfFiles(getContext());
-        managerOfThreads = new ManagerOfThreads(getContext());
         convert = new Convert(getContext());
         setImageResource(R.drawable.baseline_drive_file_move_rtl_24);
         setOnClickListener(v -> onClick());
@@ -66,16 +60,8 @@ public class ButtonReplaceFiles extends ButtonBase {
         this.files = files;
     }
 
-    public ModelProgress getProgress() {
-        return progress;
-    }
-
-    public void setActionFinishedListener(Consumer<ButtonReplaceFiles> l) {
-        this.actionFinishedListener = l;
-    }
-
-    public void setActionProgressListener(Consumer<ButtonReplaceFiles> l) {
-        this.actionProgressListener = l;
+    public void setOnOperationStartListener(Consumer<ButtonReplaceFiles> l) {
+        onOperationStartListener = l;
     }
 
     private void onClick() {
@@ -87,24 +73,12 @@ public class ButtonReplaceFiles extends ButtonBase {
         class RequestParams { String path; ModelFilesActionRequest.DuplicateNamePolicy namePolicy; }
         RequestParams params = new RequestParams();
 
-        Consumer<ModelFilesActionResponse> onActionExecuted = response -> {
-            managerOfThreads.runOnUiThread(() -> {
-                managerOfDialogs.showActionReport(response);
-                if (actionFinishedListener != null) {
-                    actionFinishedListener.accept(this);
-                }
-            });
-        };
-
-        Consumer<ModelProgress> onProgress = progress -> {
-            this.progress = progress;
-            if (actionProgressListener != null) {
-                actionProgressListener.accept(this);
-            }
-        };
-
         Runnable onActionConfirm = () -> {
-            managerOfFiles.executeAction(request, onActionExecuted, onProgress);
+            managerOfNotifications.showToast(R.string.message_operation_started_in_bg);
+            managerOfFiles.executeAction(request);
+            if (onOperationStartListener != null) {
+                onOperationStartListener.accept(this);
+            }
         };
 
         Runnable buildRequestAndShowConfirm = () -> {

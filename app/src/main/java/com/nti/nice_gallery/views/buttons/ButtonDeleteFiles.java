@@ -20,15 +20,13 @@ import java.util.function.Consumer;
 public class ButtonDeleteFiles extends ButtonBase {
 
     private HashMap<String, ModelMediaFile> files;
-    private Consumer<ButtonDeleteFiles> actionFinishedListener;
-    private Consumer<ButtonDeleteFiles> actionProgressListener;
     private ModelFilesActionRequest request;
-    private ModelProgress progress;
 
     private ManagerOfDialogs managerOfDialogs;
     private ManagerOfNotifications managerOfNotifications;
     private ManagerOfFiles managerOfFiles;
-    private ManagerOfThreads managerOfThreads;
+
+    private Consumer<ButtonDeleteFiles> onOperationStartListener;
 
     public ButtonDeleteFiles(Context context) {
         super(context);
@@ -49,7 +47,6 @@ public class ButtonDeleteFiles extends ButtonBase {
         managerOfDialogs = new ManagerOfDialogs(getContext());
         managerOfNotifications = new ManagerOfNotifications(getContext());
         managerOfFiles = new ManagerOfFiles(getContext());
-        managerOfThreads = new ManagerOfThreads(getContext());
         setImageResource(R.drawable.baseline_delete_forever_24);
         setOnClickListener(v -> onClick());
     }
@@ -58,16 +55,8 @@ public class ButtonDeleteFiles extends ButtonBase {
         this.files = files;
     }
 
-    public ModelProgress getProgress() {
-        return progress;
-    }
-
-    public void setActionFinishedListener(Consumer<ButtonDeleteFiles> l) {
-        this.actionFinishedListener = l;
-    }
-
-    public void setActionProgressListener(Consumer<ButtonDeleteFiles> l) {
-        this.actionProgressListener = l;
+    public void setOnOperationStartListener(Consumer<ButtonDeleteFiles> l) {
+        onOperationStartListener = l;
     }
 
     private void onClick() {
@@ -76,24 +65,12 @@ public class ButtonDeleteFiles extends ButtonBase {
             return;
         }
 
-        Consumer<ModelFilesActionResponse> onActionExecuted = response -> {
-            managerOfThreads.runOnUiThread(() -> {
-                managerOfDialogs.showActionReport(response);
-                if (actionFinishedListener != null) {
-                    actionFinishedListener.accept(this);
-                }
-            });
-        };
-
-        Consumer<ModelProgress> onProgress = progress -> {
-            this.progress = progress;
-            if (actionProgressListener != null) {
-                actionProgressListener.accept(this);
-            }
-        };
-
         Runnable onActionConfirm = () -> {
-            managerOfFiles.executeAction(request, onActionExecuted, onProgress);
+            managerOfNotifications.showToast(R.string.message_operation_started_in_bg);
+            managerOfFiles.executeAction(request);
+            if (onOperationStartListener != null) {
+                onOperationStartListener.accept(this);
+            }
         };
 
         request = new ModelFilesActionRequest(

@@ -24,13 +24,10 @@ import com.nti.nice_gallery.models.ModelFilters;
 import com.nti.nice_gallery.models.ModelGetFilesRequest;
 import com.nti.nice_gallery.models.ModelGetFilesResponse;
 import com.nti.nice_gallery.models.ModelMediaFile;
-import com.nti.nice_gallery.models.ModelProgress;
 import com.nti.nice_gallery.models.ModelScanParams;
-import com.nti.nice_gallery.utils.CallbackShell;
 import com.nti.nice_gallery.utils.ManagerOfDialogs;
 import com.nti.nice_gallery.utils.ManagerOfNavigation;
 import com.nti.nice_gallery.utils.ManagerOfThreads;
-import com.nti.nice_gallery.utils.ReadOnlyList;
 import com.nti.nice_gallery.views.ViewActionBar;
 import com.nti.nice_gallery.views.ViewMediaGrid;
 import com.nti.nice_gallery.views.buttons.ButtonCancel;
@@ -45,10 +42,7 @@ import com.nti.nice_gallery.views.buttons.ButtonScanningReport;
 import com.nti.nice_gallery.views.buttons.ButtonSelectAll;
 import com.nti.nice_gallery.views.grid_items.GridItemBase;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -60,8 +54,6 @@ public class FragmentMediaAll extends Fragment {
     private static HashMap<String, ModelMediaFile> selectedFiles;
     private static boolean isBusy = false;
     private static String statusInfo = null;
-    private static final CallbackShell.ForRunnable onActionFinishedShell = new CallbackShell.ForRunnable();
-    private static final CallbackShell.ForConsumer<ModelProgress> onActionProgressShell = new CallbackShell.ForConsumer<>();
 
     private ModelGetFilesRequest request;
     private ModelGetFilesResponse response;
@@ -246,30 +238,7 @@ public class FragmentMediaAll extends Fragment {
             refreshFilesList.run();
         };
 
-        Runnable onActionFinished = () -> {
-            managerOfThreads.runOnUiThread(() -> {
-                cancelSelectedMode.run();
-                refreshFilesList.run();
-                isBusy = false;
-                onIsBusyChanged.run();
-            });
-        };
-
-        Consumer<ModelProgress> onActionProgress = progress -> {
-            managerOfThreads.runOnUiThread(() -> {
-                statusInfo = tryGetString(R.string.format_status_info_action_progress, progress.currentStep, progress.numberCompletedSteps, progress.numberTotalSteps);
-                onStatusInfoChanged.run();
-                if (!isBusy) {
-                    isBusy = true;
-                    onIsBusyChanged.run();
-                }
-            });
-        };
-
         activityMain.setBackButtonPressedListener(this, onBackButtonPressed);
-
-        onActionProgressShell.setCallback(onActionProgress);
-        onActionFinishedShell.setCallback(onActionFinished);
 
         viewMediaGrid.setStateChangeListener(onViewMediaGridStateChangeListener);
         viewMediaGrid.setItemClickListener(onGridItemClick);
@@ -280,13 +249,10 @@ public class FragmentMediaAll extends Fragment {
         buttonRefresh.setRefreshListener(refreshFilesList);
 
         buttonSelectAll.setSelectedFilesChangedListener(btn -> onSelectedFilesChanged.run());
-        buttonReplaceFiles.setActionFinishedListener(btn -> onActionFinishedShell.invokeCallback());
-        buttonReplaceFiles.setActionProgressListener(btn -> onActionProgressShell.invokeCallback(btn.getProgress()));
-        buttonCopyFiles.setActionFinishedListener(btn -> onActionFinishedShell.invokeCallback());
-        buttonCopyFiles.setActionProgressListener(btn -> onActionProgressShell.invokeCallback(btn.getProgress()));
-        buttonDeleteFiles.setActionFinishedListener(btn -> onActionFinishedShell.invokeCallback());
-        buttonDeleteFiles.setActionProgressListener(btn -> onActionProgressShell.invokeCallback(btn.getProgress()));
         buttonCancel.setOnClickListener(btn -> cancelSelectedMode.run());
+        buttonReplaceFiles.setOnOperationStartListener(btn -> cancelSelectedMode.run());
+        buttonCopyFiles.setOnOperationStartListener(btn -> cancelSelectedMode.run());
+        buttonDeleteFiles.setOnOperationStartListener(btn -> cancelSelectedMode.run());
 
         buttonSelectAll.setSelectedFiles(selectedFiles);
         buttonReplaceFiles.setFiles(selectedFiles);
@@ -307,84 +273,5 @@ public class FragmentMediaAll extends Fragment {
             return getString(resId, formatArgs);
         }
         return null;
-    }
-
-    private ModelGetFilesRequest getTestRequest() {
-        //            ModelGetFilesRequest.SortVariant sortVariant = null;
-        ModelGetFilesRequest.SortVariant sortVariant = ModelGetFilesRequest.SortVariant.ByCreateAtDesc;
-        boolean foldersFirst = true;
-
-        boolean ignoreHidden = true;
-//            List<ModelMediaFile.Type> types = null;
-        List<ModelMediaFile.Type> types = new ArrayList<>();
-//                types.add(ModelMediaFile.Type.Folder);
-//                types.add(ModelMediaFile.Type.Image);
-//                types.add(ModelMediaFile.Type.Video);
-        Long minWeight = null;
-        Long maxWeight = null;
-//            Long minWeight = 1_000_000L;
-//            Long maxWeight = 5_000_000L;
-        LocalDateTime minCreateAt = null;
-        LocalDateTime maxCreateAt = null;
-//            LocalDateTime minCreateAt = LocalDateTime.now().minusDays(29);
-//            LocalDateTime maxCreateAt = LocalDateTime.now().plusDays(0);
-        LocalDateTime minUpdateAt = null;
-        LocalDateTime maxUpdateAt = null;
-//            LocalDateTime minUpdateAt = LocalDateTime.now().minusDays(14);
-//            LocalDateTime maxUpdateAt = LocalDateTime.now().plusDays(0);
-        List<String> extensions = null;
-//            List<String> extensions = new ArrayList<>();
-//                extensions.add("jpg");
-//                extensions.add("jpeg");
-//                extensions.add("png");
-//                extensions.add("bmp");
-//                extensions.add("mp4");
-//                extensions.add("wmv");
-        Integer minDuration = null;
-        Integer maxDuration = null;
-//            Integer minDuration = 30;
-//            Integer maxDuration = 100;
-
-        ModelFilters filters = new ModelFilters(
-                ignoreHidden,
-                new ReadOnlyList<>(types),
-                minWeight,
-                maxWeight,
-                minCreateAt,
-                maxCreateAt,
-                minUpdateAt,
-                maxUpdateAt,
-                new ReadOnlyList<>(extensions),
-                minDuration,
-                maxDuration
-        );
-
-        List<ModelScanParams.StorageParams> storagesParams = new ArrayList<>();
-//            storagesParams.add(new ModelScanParams.StorageParams(
-//                    "[/storage/emulated/0]",
-//                    ModelScanParams.ScanMode.ScanPathsInListOnly,
-//                    new ReadOnlyList<>(new String[] {
-//                            "/storage/emulated/0/nice_gallery_test",
-//                    })
-//            ));
-//            storagesParams.add(new ModelScanParams.StorageParams(
-//                    "[/storage/72AD-2013]",
-//                    ModelScanParams.ScanMode.ScanPathsInListOnly,
-//                    new ReadOnlyList<>(new String[] {
-//                            "/storage/72AD-2013/nice_gallery_test",
-//                    })
-//            ));
-
-        ModelScanParams scanParams = new ModelScanParams(
-                new ReadOnlyList<>(storagesParams)
-        );
-
-        return new ModelGetFilesRequest(
-                null,
-                scanParams,
-                filters,
-                sortVariant,
-                foldersFirst
-        );
     }
 }

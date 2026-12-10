@@ -65,9 +65,7 @@
     <string name="format_message_scanning_files_with_errors">Файлов с ошибками (%d)</string>
     <string name="format_message_scanning_scan_path">Сканируемый путь: %s</string>
     <string name="format_message_scanning_file_error_info">- %s, %s</string>
-    <string name="format_message_operation_finished_success">Операция завершилась успешно!</string>
     <string name="format_message_operation_finished_with_error">Операция завершилась с ошибкой: %s</string>
-    <string name="format_message_operation_cancelled">Операция отменена</string>
     <string name="format_status_info_action_progress">(%d/%d) %s</string>
     <string name="format_status_info_response_report">Найдено файлов: %d</string>
     <string name="format_background_operation_status">Фоновая операция (еще %d в очереди)</string>
@@ -95,6 +93,9 @@
     <string name="message_cache_cleared">Данные кеша удалены</string>
     <string name="message_file_not_exists">Файл не существует</string>
     <string name="message_starting_operation">Операция запускается</string>
+    <string name="message_operation_started_in_bg">Операция запущена в фоновом режиме, подробности в уведомлении</string>
+    <string name="message_operation_finished_success">Операция завершилась успешно!</string>
+    <string name="message_operation_cancelled">Операция отменена</string>
     <!--Questions-->
     <string name="message_question_submit_cache_clear">Вы уверенны, что хотите удалить данные кэша?</string>
     <!--Errors-->

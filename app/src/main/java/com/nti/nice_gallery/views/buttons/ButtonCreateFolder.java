@@ -5,6 +5,7 @@ import android.util.AttributeSet;
 import android.view.View;
 
 import com.nti.nice_gallery.R;
+import com.nti.nice_gallery.data.IManagerOfFiles;
 import com.nti.nice_gallery.data.ManagerOfFiles;
 import com.nti.nice_gallery.models.ModelFilesActionRequest;
 import com.nti.nice_gallery.models.ModelFilesActionResponse;
@@ -17,13 +18,11 @@ import java.util.function.Consumer;
 
 public class ButtonCreateFolder extends ButtonBase {
 
-    private String basePath;
+    private String basePath = "/storage/emulated/0";
     private ModelFilesActionRequest request;
-    private Consumer<ButtonCreateFolder> actionFinishedListener;
 
-    private ManagerOfFiles managerOfFiles;
+    private IManagerOfFiles managerOfFiles;
     private ManagerOfDialogs managerOfDialogs;
-    private ManagerOfThreads managerOfThreads;
 
     public ButtonCreateFolder(Context context) {
         super(context);
@@ -43,7 +42,6 @@ public class ButtonCreateFolder extends ButtonBase {
     private void init() {
         managerOfFiles = new ManagerOfFiles(getContext());
         managerOfDialogs = new ManagerOfDialogs(getContext());
-        managerOfThreads = new ManagerOfThreads(getContext());
         setImageResource(R.drawable.baseline_add_24);
         setOnClickListener(v -> onClick());
     }
@@ -54,22 +52,10 @@ public class ButtonCreateFolder extends ButtonBase {
         setVisibility(visibility);
     }
 
-    public void setActionFinishedListener(Consumer<ButtonCreateFolder> l) {
-        this.actionFinishedListener = l;
-    }
-
     private void onClick() {
-        Consumer<ModelFilesActionResponse> onActionExecuted = response -> {
-            managerOfThreads.runOnUiThread(() -> {
-                managerOfDialogs.showActionReport(response);
-                if (actionFinishedListener != null) {
-                    actionFinishedListener.accept(this);
-                }
-            });
-        };
 
         Runnable onActionConfirm = () -> {
-            managerOfFiles.executeAction(request, onActionExecuted, null);
+            managerOfFiles.executeAction(request);
         };
 
         Consumer<String> onPathChosen = path -> {

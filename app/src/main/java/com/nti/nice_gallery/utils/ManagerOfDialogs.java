@@ -434,10 +434,9 @@ public class ManagerOfDialogs {
                 .setTitle(R.string.dialog_title_choice_path)
                 .setView(layout)
                 .setPositiveButton(R.string.dialog_button_ok, (dialog1, which) -> {
-                    String result = inputPath.getText().toString();
-                    if (!result.isEmpty()) {
-                        managerOfSettings.savePathToHistory(result);
-                    }
+                    String result = inputPath.getText().toString().strip().replace("\n", "");
+                    result = result.endsWith("/") ? result : result + "/";
+                    managerOfSettings.savePathToHistory(result);
                     if (onChoice != null) {
                         onChoice.accept(result);
                     }
