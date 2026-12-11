@@ -30,6 +30,9 @@
         <com.nti.nice_gallery.views.buttons.ButtonFastNavigation
             android:id="@+id/buttonFastNavigation"
             style="@style/Custom_ActionBar_Button" />
+        <com.nti.nice_gallery.views.buttons.ButtonRenameFolder
+            android:id="@+id/buttonRenameFolder"
+            style="@style/Custom_ActionBar_Button" />
         <com.nti.nice_gallery.views.buttons.ButtonCreateFolder
             android:id="@+id/buttonCreateFolder"
             style="@style/Custom_ActionBar_Button" />

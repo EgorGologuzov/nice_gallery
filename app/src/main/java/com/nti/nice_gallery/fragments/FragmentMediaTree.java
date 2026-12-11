@@ -41,6 +41,7 @@ import com.nti.nice_gallery.views.buttons.ButtonDeleteFiles;
 import com.nti.nice_gallery.views.buttons.ButtonFastNavigation;
 import com.nti.nice_gallery.views.buttons.ButtonPathsStack;
 import com.nti.nice_gallery.views.buttons.ButtonRefresh;
+import com.nti.nice_gallery.views.buttons.ButtonRenameFolder;
 import com.nti.nice_gallery.views.buttons.ButtonReplaceFiles;
 import com.nti.nice_gallery.views.buttons.ButtonScanningReport;
 import com.nti.nice_gallery.views.buttons.ButtonSelectAll;
@@ -79,6 +80,7 @@ public class FragmentMediaTree extends Fragment {
         ButtonRefresh buttonRefresh = view.findViewById(R.id.buttonRefresh);
         ButtonScanningReport buttonScanningReport = view.findViewById(R.id.buttonScanningReport);
         ButtonCreateFolder buttonCreateFolder = view.findViewById(R.id.buttonCreateFolder);
+        ButtonRenameFolder buttonRenameFolder = view.findViewById(R.id.buttonRenameFolder);
         ButtonFastNavigation buttonFastNavigation = view.findViewById(R.id.buttonFastNavigation);
         ButtonSelectAll buttonSelectAll = view.findViewById(R.id.buttonSelectAll);
         ButtonReplaceFiles buttonReplaceFiles = view.findViewById(R.id.buttonReplaceFiles);
@@ -190,6 +192,7 @@ public class FragmentMediaTree extends Fragment {
             buttonScanningReport.setVisibility(commonButtonsVisibility);
             buttonFastNavigation.setVisibility(commonButtonsVisibility);
             buttonCreateFolder.setVisibility(commonButtonsVisibility);
+            buttonRenameFolder.setVisibility(commonButtonsVisibility);
 
             buttonSelectAll.setVisibility(selectedModeButtonsVisibility);
             buttonReplaceFiles.setVisibility(selectedModeButtonsVisibility);
@@ -247,6 +250,7 @@ public class FragmentMediaTree extends Fragment {
             refreshFilesList.run();
             String currentPath = buttonPathsStack.getTopPath();
             buttonCreateFolder.setBasePath(currentPath);
+            buttonRenameFolder.setBasePath(currentPath);
             buttonReplaceFiles.setBasePath(currentPath);
             buttonCopyFiles.setBasePath(currentPath);
             buttonFastNavigation.setBasePath(currentPath);
@@ -258,6 +262,14 @@ public class FragmentMediaTree extends Fragment {
 
         Consumer<ButtonChoiceSortVariant> onSortVariantChange = btn -> {
             updateRequestSortVariant.accept(btn.getSelectedVariant());
+            refreshFilesList.run();
+        };
+
+        Consumer<ButtonRenameFolder> onCurrentFolderRenamed = btn -> {
+            String newPath = btn.getNewPath();
+            if (newPath == null || newPath.isEmpty()) return;
+            pathStack.remove(pathStack.size() - 1);
+            pathStack.add(newPath);
             refreshFilesList.run();
         };
 
@@ -275,7 +287,8 @@ public class FragmentMediaTree extends Fragment {
 
         buttonSelectAll.setSelectedFilesChangedListener(btn -> onSelectedFilesChanged.run());
         buttonCancel.setOnClickListener(btn -> cancelSelectedMode.run());
-        buttonCreateFolder.setOnOperationStartListener(btn -> refreshFilesList.run());
+        buttonCreateFolder.setOnOperationFinishListener(btn -> refreshFilesList.run());
+        buttonRenameFolder.setOnOperationFinishListener(onCurrentFolderRenamed);
         buttonReplaceFiles.setOnOperationStartListener(btn -> cancelSelectedMode.run());
         buttonCopyFiles.setOnOperationStartListener(btn -> cancelSelectedMode.run());
         buttonDeleteFiles.setOnOperationStartListener(btn -> cancelSelectedMode.run());

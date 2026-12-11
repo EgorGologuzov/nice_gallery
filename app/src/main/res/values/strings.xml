@@ -112,6 +112,7 @@
     <string name="toast_folder_already_exists">Папка с таким именем уже существует</string>
     <string name="toast_folder_is_not_exist">Папка с таким именем не существует</string>
     <string name="toast_folder_created_success">Папка успешно создана</string>
+    <string name="toast_folder_renamed_success">Папка успешно переименована</string>
     <string name="toast_no_records">Нет ни одной записи</string>
 
 <!--Dialogs-->
@@ -125,6 +126,7 @@
     <string name="dialog_title_scan_mode">Режим сканирования</string>
     <string name="dialog_title_choice_action">Выберите действие</string>
     <string name="dialog_title_folder_creation">Создание новой папки</string>
+    <string name="dialog_title_folder_rename">Переименование текущей папки</string>
     <string name="dialog_title_perform_an_action">Выполнить действие?</string>
     <string name="dialog_title_choice_path">Выберите путь</string>
     <string name="dialog_title_action_report">Отчет о действии</string>

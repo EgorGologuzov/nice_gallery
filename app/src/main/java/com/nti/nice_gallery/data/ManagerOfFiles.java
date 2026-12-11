@@ -1254,6 +1254,19 @@ public class ManagerOfFiles implements IManagerOfFiles {
         }
     }
 
+    @Override
+    public String renameFolder(String originPath, String newName) {
+        File folder = new File(originPath);
+        if (!folder.exists() || !folder.isDirectory()) {
+            throw new RuntimeException("Original folder not found");
+        }
+        File newFolder = new File(folder.getParentFile(), newName);
+        if (!folder.renameTo(newFolder)) {
+            throw new RuntimeException("Rename folder fails: folder.renameTo return false");
+        }
+        return newFolder.toString();
+    }
+
     // возвращает список файлов и папок в заданной папке
     private void scanFolderAsync(File folder, Consumer<List<ModelMediaFile>> callback) {
         if (folder == null) {

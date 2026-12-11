@@ -21,4 +21,5 @@ public interface IManagerOfFiles {
     void getPathsAsync(ModelGetPathsRequest request, Consumer<ModelGetPathsResponse> callback);
     void executeAction(ModelFilesActionRequest request);
     void createFolder(String folderPath);
+    String renameFolder(String originPath, String newName);
 }

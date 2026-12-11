@@ -21,7 +21,7 @@ public class ButtonCreateFolder extends ButtonBase {
     private ManagerOfDialogs managerOfDialogs;
     private ManagerOfNotifications managerOfNotifications;
 
-    private Consumer<ButtonCreateFolder> onOperationStartListener;
+    private Consumer<ButtonCreateFolder> onOperationFinishListener;
 
     public ButtonCreateFolder(Context context) {
         super(context);
@@ -52,21 +52,21 @@ public class ButtonCreateFolder extends ButtonBase {
         setVisibility(visibility);
     }
 
-    public void setOnOperationStartListener(Consumer<ButtonCreateFolder> l) {
-        onOperationStartListener = l;
+    public void setOnOperationFinishListener(Consumer<ButtonCreateFolder> l) {
+        onOperationFinishListener = l;
     }
 
     private void onClick() {
         Consumer<String> onPathChosen = path -> {
-            if (onOperationStartListener != null) {
-                onOperationStartListener.accept(this);
-            }
-
             try {
                 managerOfFiles.createFolder(path);
                 managerOfNotifications.showToast(R.string.toast_folder_created_success);
             } catch (Exception e) {
                 managerOfNotifications.showToast(e.getMessage());
+            }
+
+            if (onOperationFinishListener != null) {
+                onOperationFinishListener.accept(this);
             }
         };
 
