@@ -43,6 +43,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -531,8 +532,9 @@ public class ManagerOfFiles implements IManagerOfFiles {
                     targetFolder = new File(request.targetPath);
                 }
 
+                LocalDateTime startAction = LocalDateTime.now();
+
                 switch (request.action) {
-                    case CreateFolder: createFolderAction(); break;
                     case Replace: replaceAction(); break;
                     case Copy: copyAction(); break;
                     case Delete: deleteAction(); break;
@@ -542,6 +544,9 @@ public class ManagerOfFiles implements IManagerOfFiles {
                 sortFileActionsByState();
 
                 ModelFilesActionResponse response = new ModelFilesActionResponse(
+                        request,
+                        startAction,
+                        LocalDateTime.now(),
                         globalError,
                         new ReadOnlyList<>(success),
                         new ReadOnlyList<>(skipped),
@@ -551,16 +556,6 @@ public class ManagerOfFiles implements IManagerOfFiles {
                 );
 
                 managerOfDatabase.storeFilesActionResponse(response);
-            }
-
-            void createFolderAction() {
-                globalError = createTargetFolderIfNotExists();
-                if (globalError == null) {
-                    success.add(new ModelFilesActionResponse.FileInfo(targetFolder.getName(), targetFolder.getAbsolutePath(), true));
-                    notifyFinished(operationFinishedSuccessMessage);
-                } else {
-                    notifyFinished(String.format(createErrorMessagePattern, globalError.getMessage()));
-                }
             }
 
             void replaceAction() {
@@ -1127,6 +1122,7 @@ public class ManagerOfFiles implements IManagerOfFiles {
                     action.dest = dest;
                     action.sourcePath = source.getAbsolutePath();
                     action.destPath = dest.getAbsolutePath();
+                    action.isFolder = source.isDirectory();
                     action.setState(null);
                     action.setOriginDeleteState(null);
                     result.add(action);
@@ -1146,6 +1142,7 @@ public class ManagerOfFiles implements IManagerOfFiles {
                     action.sourcePath = source.getAbsolutePath();
                     action.destPath = null;
                     action.setState(null);
+                    action.isFolder = source.isDirectory();
                     action.setOriginDeleteState(null);
                     result.add(action);
                 }
@@ -1180,7 +1177,7 @@ public class ManagerOfFiles implements IManagerOfFiles {
                     ModelFilesActionResponse.FileInfo fileInfo = new ModelFilesActionResponse.FileInfo(
                             action.source.getName(),
                             action.sourcePath,
-                            action.source.isDirectory()
+                            action.isFolder
                     );
 
                     switch (action.state) {
@@ -1209,6 +1206,7 @@ public class ManagerOfFiles implements IManagerOfFiles {
                 public String sourcePath;
                 public String destPath;
                 public String message;
+                public boolean isFolder;
 
                 private Integer state;
 
@@ -1243,6 +1241,17 @@ public class ManagerOfFiles implements IManagerOfFiles {
         };
 
         managerOfBackground.startTask(task);
+    }
+
+    @Override
+    public void createFolder(String folderPath) {
+        File folder = new File(folderPath);
+        if (folder.exists() && folder.isDirectory()) {
+            throw new RuntimeException(context.getString(R.string.toast_folder_already_exists));
+        }
+        if (!folder.mkdirs()) {
+            throw new RuntimeException("Folder creation failed, folder.mkdirs() return false");
+        }
     }
 
     // возвращает список файлов и папок в заданной папке

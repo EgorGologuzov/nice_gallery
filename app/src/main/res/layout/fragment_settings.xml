@@ -36,6 +36,19 @@
         style="@style/TextAppearance.AppCompat.Body2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:text="@string/settings_title_files_operations"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="12dp"
+        android:textAlignment="center"/>
+
+    <com.nti.nice_gallery.views.ViewFilesOperations
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <TextView
+        style="@style/TextAppearance.AppCompat.Body2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:text="@string/settings_title_for_developer"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="12dp"

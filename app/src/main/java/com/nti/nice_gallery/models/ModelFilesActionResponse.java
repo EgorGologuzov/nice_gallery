@@ -3,11 +3,15 @@ package com.nti.nice_gallery.models;
 import com.nti.nice_gallery.utils.ReadOnlyList;
 
 import java.io.File;
+import java.time.LocalDateTime;
 
 import kotlinx.coroutines.android.AndroidExceptionPreHandler;
 
 public class ModelFilesActionResponse {
 
+    public final ModelFilesActionRequest request;
+    public final LocalDateTime startAction;
+    public final LocalDateTime finishAction;
     public final Exception globalError;
     public final ReadOnlyList<FileInfo> successHandledFiles;
     public final ReadOnlyList<FileInfo> skippedFiles;
@@ -16,6 +20,9 @@ public class ModelFilesActionResponse {
     public final ReadOnlyList<Fail> fails;
 
     public ModelFilesActionResponse(
+            ModelFilesActionRequest request,
+            LocalDateTime startAction,
+            LocalDateTime finishAction,
             Exception globalError,
             ReadOnlyList<FileInfo> successHandledFiles,
             ReadOnlyList<FileInfo> skippedFiles,
@@ -23,6 +30,9 @@ public class ModelFilesActionResponse {
             ReadOnlyList<FileInfo> replacedFiles,
             ReadOnlyList<Fail> fails
     ) {
+        this.request = request;
+        this.startAction = startAction;
+        this.finishAction = finishAction;
         this.globalError = globalError;
         this.successHandledFiles = successHandledFiles;
         this.skippedFiles = skippedFiles;

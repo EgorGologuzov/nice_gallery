@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 import com.nti.nice_gallery.models.ModelFilesActionResponse;
 import com.nti.nice_gallery.models.ModelMediaFile;
 import com.nti.nice_gallery.utils.JsonUtil;
+import com.nti.nice_gallery.utils.ReadOnlyList;
 
 import org.json.JSONObject;
 
@@ -35,7 +36,7 @@ public class ManagerOfDatabase {
 
     private static final Statistic statistic = new Statistic();
 
-    private static ModelFilesActionResponse lastFilesActionResponse;
+    private static final List<ModelFilesActionResponse> storedFileActionsResponses = new ArrayList<>();
 
     private final Context context;
 
@@ -154,11 +155,11 @@ public class ManagerOfDatabase {
     }
 
     public void storeFilesActionResponse(ModelFilesActionResponse response) {
-        lastFilesActionResponse = response;
+        storedFileActionsResponses.add(response);
     }
 
-    public ModelFilesActionResponse restoreFilesActionResponse() {
-        return lastFilesActionResponse;
+    public ReadOnlyList<ModelFilesActionResponse> restoreFilesActionResponses() {
+        return new ReadOnlyList<>(storedFileActionsResponses);
     }
 
     private void storeFilesInfoCache() {

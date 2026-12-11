@@ -17,6 +17,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.ArrayRes;
+import androidx.annotation.RestrictTo;
 import androidx.annotation.StringRes;
 
 import com.nti.nice_gallery.R;
@@ -263,7 +264,7 @@ public class ManagerOfDialogs {
         dialog.show();
     }
 
-    public void showChoicePath(String defaultPath, Consumer<String> onChoice, Runnable onCancel) {
+    public void showChoicePath(String dialogTitle, String defaultPath, Consumer<String> onChoice, Runnable onCancel) {
         defaultPath = defaultPath != null ? defaultPath : ManagerOfFiles.PATH_ROOT;
         defaultPath = (defaultPath + "/").replace("//", "/");
 
@@ -431,7 +432,7 @@ public class ManagerOfDialogs {
         loadPathsHistory.run();
 
         AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle(R.string.dialog_title_choice_path)
+                .setTitle(dialogTitle)
                 .setView(layout)
                 .setPositiveButton(R.string.dialog_button_ok, (dialog1, which) -> {
                     String result = inputPath.getText().toString().strip().replace("\n", "");
@@ -449,6 +450,24 @@ public class ManagerOfDialogs {
                 .create();
 
         dialog.show();
+    }
+
+    public void showChoicePath(@StringRes int titleId, String defaultPath, Consumer<String> onChoice, Runnable onCancel) {
+        showChoicePath(
+                context.getString(titleId),
+                defaultPath,
+                onChoice,
+                onCancel
+        );
+    }
+
+    public void showChoicePath(String defaultPath, Consumer<String> onChoice, Runnable onCancel) {
+        showChoicePath(
+                context.getString(R.string.dialog_title_choice_path),
+                defaultPath,
+                onChoice,
+                onCancel
+        );
     }
 
     public void showActionConfirm(ModelFilesActionRequest request, Runnable onConfirm, Runnable onCancel) {
@@ -497,10 +516,14 @@ public class ManagerOfDialogs {
     }
 
     public void showActionReport(ModelFilesActionResponse response) {
-
+        Convert convert = new Convert(context);
         StringBuilder message = new StringBuilder();
 
+        String actionStr = convert.enumValueToStringArrayValue(response.request.action, R.array.enum_files_actions);
+        message.append(context.getString(R.string.format_message_action, actionStr));
+
         if (response.globalError != null) {
+            message.append("\n");
             message.append((context.getString(R.string.format_message_global_error, response.globalError.getMessage())));
         }
 
@@ -517,11 +540,6 @@ public class ManagerOfDialogs {
             return null;
         };
 
-        printList.invoke(response.replacedFiles, R.string.format_message_replaced_files);
-        printList.invoke(response.skippedFiles, R.string.format_message_skipped_files);
-        printList.invoke(response.renamedFiles, R.string.format_message_renamed_files);
-        printList.invoke(response.successHandledFiles, R.string.format_message_success_handled_files);
-
         if (response.fails != null && !response.fails.isEmpty()) {
             message.append(message.length() > 0 ? "\n\n" : "");
             message.append(context.getString(R.string.format_message_failed_files, response.fails.size()));
@@ -530,6 +548,11 @@ public class ManagerOfDialogs {
                 message.append(context.getString(R.string.format_message_file_fail_item, fileFail.file.name, fileFail.error.getMessage()));
             }
         }
+
+        printList.invoke(response.renamedFiles, R.string.format_message_renamed_files);
+        printList.invoke(response.replacedFiles, R.string.format_message_replaced_files);
+        printList.invoke(response.skippedFiles, R.string.format_message_skipped_files);
+        printList.invoke(response.successHandledFiles, R.string.format_message_success_handled_files);
 
         showInfo(R.string.dialog_title_action_report, message.toString());
     }

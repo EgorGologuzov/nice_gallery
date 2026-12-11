@@ -275,6 +275,7 @@ public class FragmentMediaTree extends Fragment {
 
         buttonSelectAll.setSelectedFilesChangedListener(btn -> onSelectedFilesChanged.run());
         buttonCancel.setOnClickListener(btn -> cancelSelectedMode.run());
+        buttonCreateFolder.setOnOperationStartListener(btn -> refreshFilesList.run());
         buttonReplaceFiles.setOnOperationStartListener(btn -> cancelSelectedMode.run());
         buttonCopyFiles.setOnOperationStartListener(btn -> cancelSelectedMode.run());
         buttonDeleteFiles.setOnOperationStartListener(btn -> cancelSelectedMode.run());

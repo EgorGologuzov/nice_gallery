@@ -20,4 +20,5 @@ public interface IManagerOfFiles {
     void getPreviewAsync(ModelGetPreviewRequest request, Consumer<ModelGetPreviewResponse> callback);
     void getPathsAsync(ModelGetPathsRequest request, Consumer<ModelGetPathsResponse> callback);
     void executeAction(ModelFilesActionRequest request);
+    void createFolder(String folderPath);
 }

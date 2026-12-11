@@ -119,12 +119,7 @@ public class ViewForDeveloper extends LinearLayout {
         });
 
         buttonTest3.setOnClickListener(btn -> {
-            ModelFilesActionResponse lastResponse = managerOfDatabase.restoreFilesActionResponse();
-            if (lastResponse == null) {
-                managerOfNotifications.showToast("Last action response is null");
-            } else {
-                managerOfDialogs.showActionReport(lastResponse);
-            }
+            managerOfNotifications.showToast("Test 3. No action");
         });
     }
 }

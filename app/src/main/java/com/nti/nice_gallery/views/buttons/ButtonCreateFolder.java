@@ -7,11 +7,8 @@ import android.view.View;
 import com.nti.nice_gallery.R;
 import com.nti.nice_gallery.data.IManagerOfFiles;
 import com.nti.nice_gallery.data.ManagerOfFiles;
-import com.nti.nice_gallery.models.ModelFilesActionRequest;
-import com.nti.nice_gallery.models.ModelFilesActionResponse;
 import com.nti.nice_gallery.utils.ManagerOfDialogs;
-import com.nti.nice_gallery.utils.ManagerOfThreads;
-import com.nti.nice_gallery.utils.ReadOnlyList;
+import com.nti.nice_gallery.utils.ManagerOfNotifications;
 
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -19,10 +16,12 @@ import java.util.function.Consumer;
 public class ButtonCreateFolder extends ButtonBase {
 
     private String basePath = "/storage/emulated/0";
-    private ModelFilesActionRequest request;
 
     private IManagerOfFiles managerOfFiles;
     private ManagerOfDialogs managerOfDialogs;
+    private ManagerOfNotifications managerOfNotifications;
+
+    private Consumer<ButtonCreateFolder> onOperationStartListener;
 
     public ButtonCreateFolder(Context context) {
         super(context);
@@ -42,6 +41,7 @@ public class ButtonCreateFolder extends ButtonBase {
     private void init() {
         managerOfFiles = new ManagerOfFiles(getContext());
         managerOfDialogs = new ManagerOfDialogs(getContext());
+        managerOfNotifications = new ManagerOfNotifications(getContext());
         setImageResource(R.drawable.baseline_add_24);
         setOnClickListener(v -> onClick());
     }
@@ -52,23 +52,24 @@ public class ButtonCreateFolder extends ButtonBase {
         setVisibility(visibility);
     }
 
+    public void setOnOperationStartListener(Consumer<ButtonCreateFolder> l) {
+        onOperationStartListener = l;
+    }
+
     private void onClick() {
-
-        Runnable onActionConfirm = () -> {
-            managerOfFiles.executeAction(request);
-        };
-
         Consumer<String> onPathChosen = path -> {
-            request = new ModelFilesActionRequest(
-                    ModelFilesActionRequest.FilesAction.CreateFolder,
-                    null,
-                    path,
-                    null
-            );
+            if (onOperationStartListener != null) {
+                onOperationStartListener.accept(this);
+            }
 
-            managerOfDialogs.showActionConfirm(request, onActionConfirm, null);
+            try {
+                managerOfFiles.createFolder(path);
+                managerOfNotifications.showToast(R.string.toast_folder_created_success);
+            } catch (Exception e) {
+                managerOfNotifications.showToast(e.getMessage());
+            }
         };
 
-        managerOfDialogs.showChoicePath(basePath, onPathChosen, null);
+        managerOfDialogs.showChoicePath(R.string.dialog_title_folder_creation, basePath, onPathChosen, null);
     }
 }

@@ -4,7 +4,7 @@ import com.nti.nice_gallery.utils.ReadOnlyList;
 
 public class ModelFilesActionRequest {
 
-    public enum FilesAction { Replace, Copy, Delete, CreateFolder }
+    public enum FilesAction { Replace, Copy, Delete }
     public enum DuplicateNamePolicy { Skip, Replace, Rename }
 
     public final FilesAction action;
